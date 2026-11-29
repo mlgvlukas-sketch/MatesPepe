@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Mates Pepe · Panel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Work+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#172319;--card:#243326;--ink:#f5f1df;--mute:#c2cdbb;--line:#465b42;--acc:#b8d77f;--onacc:#192719;--bad:#f0a27e;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 "Work Sans",system-ui,sans-serif}
+h1,h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;margin:0}h1{font-size:26px}h2{font-size:28px;margin:26px 0 12px}
+#bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;background:rgba(23,35,25,.96);border-bottom:1px solid var(--line)}
+#bar h1{margin-right:auto}#st{font-size:13px;color:var(--mute)}#st.bad{color:var(--bad)}
+main{max-width:1100px;margin:0 auto;padding:6px 18px 60px}
+.btn{border:1px solid var(--acc);background:var(--acc);color:var(--onacc);padding:8px 15px;border-radius:9px;font:500 14px "Work Sans",sans-serif;cursor:pointer}
+.btn.g{background:transparent;color:var(--ink);border-color:var(--line)}.btn:disabled{opacity:.4;cursor:not-allowed}.btn.sm{padding:5px 11px}.btn.d{color:var(--bad)}
+.tabs{display:flex;gap:8px;margin:16px 0 4px}.tb{border:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 18px;border-radius:99px;font:500 14px "Work Sans",sans-serif;cursor:pointer}.tb.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.it{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px}.it.off{opacity:.55}
+.th{flex:none;width:92px;height:92px;border-radius:10px;border:1px dashed var(--line);background:var(--bg);color:var(--mute);cursor:pointer;overflow:hidden;padding:0;font:13px "Work Sans",sans-serif}.th img{width:100%;height:100%;object-fit:cover;display:block}
+.f{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.in{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 9px;font:inherit;min-width:0}textarea.in{min-height:58px;resize:vertical}
+.r{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}.r .in{width:92px}.r .st2{display:flex;gap:5px;align-items:center}.r .st2 .in{width:60px;text-align:center}
+.box{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:18px;display:flex;flex-direction:column;gap:12px;max-width:640px}
+.box label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mute)}
+.ban{width:100%;max-width:420px;aspect-ratio:16/6;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+details{font-size:13px;color:var(--mute)}details ol{margin:8px 0 0;padding-left:20px}a{color:var(--acc)}.note{font-size:13px;color:var(--mute);margin:0}
+</style></head><body>
+<header id="bar" hidden><h1>Mates Pepe · Panel</h1><span id="st"></span>
+<button class="btn g" id="disc">Descartar</button><button class="btn" id="pub">Publicar cambios</button><button class="btn g" id="out">Salir</button></header>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s);
+function h(t,a,...k){const e=document.createElement(t);for(const x in a||{}){const v=a[x];if(x==="class")e.className=v;else if(x.startsWith("on"))e.addEventListener(x.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(x,v===true?"":v)}k.flat().forEach(c=>c!=null&&e.append(c.nodeType?c:document.createTextNode(c)));return e}
+let S={},base={},D={},C={},CATS=[],pend={},dirty=false,ready=false,tab="Productos",pendDel=null;
+try{S=JSON.parse(localStorage.getItem("mp-admin")||"{}")}catch(e){}
+const APPLY=`(function(){var c=window.CONFIG||{},q=function(s){return document.querySelector(s)},e;
+if(c.ig&&(e=q('.contact a[aria-label^="Instagram"]')))e.href=c.ig;
+if(c.fb&&(e=q('.contact a[aria-label^="Facebook"]')))e.href=c.fb;
+if(c.eyebrow&&(e=q('.welcome-eyebrow')))e.textContent=c.eyebrow;
+if(c.tagline&&(e=q('.welcome-tagline')))e.textContent=c.tagline;
+if(c.banner&&(e=q('.hero'))){e.style.backgroundImage='linear-gradient(rgba(4,9,4,.5),rgba(4,9,4,.6)),url("'+c.banner+'")';e.style.backgroundSize='cover';e.style.backgroundPosition='center'}
+})();
+`;
+const build=()=>"// Archivo generado por el panel de administración (admin.html). No hace falta editarlo a mano.\nwindow.DATOS="+JSON.stringify(D,null,1)+";\nwindow.CONFIG="+JSON.stringify(C,null,1)+";\n"+APPLY;
+const RAWF={Accept:"application/vnd.github.raw+json"};
+async function gh(p,o={}){const r=await fetch("https://api.github.com/repos/"+S.repo+p,{...o,headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+S.t,...(o.headers||{})}});if(!r.ok){let t="";try{t=(await r.json()).message}catch(e){}throw new Error(r.status+(t?" – "+t:""))}return r}
+async function put(path,b64,msg){let sha;try{sha=(await(await gh("/contents/"+path+"?ref="+S.b)).json()).sha}catch(e){}await gh("/contents/"+path,{method:"PUT",body:JSON.stringify({message:msg,content:b64,branch:S.b,sha})})}
+async function load(){
+ const idx=await(await gh("/contents/index.html?ref="+S.b,{headers:RAWF})).text();
+ const mb=idx.match(/const B=\[([\s\S]*?)\]\s*const CATS=(\[[^\]]*\])/);if(!mb)throw new Error("No encontré la lista de productos en index.html");
+ const B=new Function("return ["+mb[1]+"]")();CATS=JSON.parse(mb[2]);base={};
+ B.forEach((r,i)=>base["p"+i]={cat:r[0],name:r[1],stock:r[2],price:r[3]});
+ for(const m of idx.matchAll(/id:"([^"]+)",cat:"Combos",name:"([^"]*)"/g))base[m[1]]={cat:"Combos",name:m[2],price:0,stock:null,combo:true};
+ let t="";try{t=await(await gh("/contents/datos.js?ref="+S.b,{headers:RAWF})).text()}catch(e){}
+ const w={};try{new Function("window","document",t)(w,{querySelector:()=>null})}catch(e){}
+ D=w.DATOS||{};C=w.CONFIG||{};pend={};dirty=false}
+const m=id=>({...base[id],...D[id]}),ids=()=>[...Object.keys(base),...Object.keys(D).filter(k=>!base[k]&&D[k].cat)];
+const src=p=>pend[p]||"https://raw.githubusercontent.com/"+S.repo+"/"+S.b+"/"+p;
+const say=(t,bad)=>{const e=$("#st");e.textContent=t;e.className=bad?"bad":""};
+const touch=()=>{dirty=true;render()};
+function ed(id,p){D[id]={...(D[id]||{}),...p};touch()}
+function setC(p){C={...C,...p};touch()}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function shrink(f,mx){return createImageBitmap(f).then(b=>{const k=Math.min(1,mx/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.85)})}
+async function photo(id,f){if(!f)return;try{const p=uid();pend["img/"+p+".jpg"]=await shrink(f,1000);ed(id,{photo:p})}catch(e){say("No pude leer esa imagen",1)}}
+async function banner(f){if(!f)return;try{const p="img/ban-"+uid()+".jpg";pend[p]=await shrink(f,1800);setC({banner:p})}catch(e){say("No pude leer esa imagen",1)}}
+const num=(v,cb)=>h("input",{class:"in",type:"number",min:0,step:100,value:v==null?"":v,onchange:e=>cb(e.target.value===""?null:Math.max(0,+e.target.value))});
+function card(id){
+ const x=m(id),isC=x.cat==="Combos",fi=h("input",{type:"file",accept:"image/*",hidden:true,onchange:e=>photo(id,e.target.files[0])});
+ const s=x.stock==null?"":x.stock|0;
+ return h("div",{class:"it"+(x.hidden?" off":"")},
+  h("div",{},h("button",{class:"th",type:"button",onclick:()=>fi.click()},x.photo?h("img",{src:src("img/"+x.photo+".jpg"),alt:""}):"+ Foto"),fi,x.photo?h("button",{class:"btn g sm",style:"margin-top:6px;width:92px",onclick:()=>ed(id,{photo:null})},"Quitar"):null),
+  h("div",{class:"f"},
+   h("input",{class:"in","aria-label":"Nombre",value:x.name,onchange:e=>ed(id,{name:e.target.value.trim()||x.name})}),
+   h("div",{class:"r"},h("label",{},"Precio $ ",num(x.price,v=>ed(id,{price:v||0}))),
+    h("div",{class:"st2"},"Stock",h("button",{class:"btn g sm",onclick:()=>ed(id,{stock:Math.max(0,(s|0)-1)})},"−"),
+     h("input",{class:"in",type:"number",min:0,placeholder:isC?"auto":"",value:s,onchange:e=>ed(id,{stock:e.target.value===""?null:Math.max(0,+e.target.value|0)})}),
+     h("button",{class:"btn g sm",onclick:()=>ed(id,{stock:(s|0)+1})},"+"))),
+   h("textarea",{class:"in","aria-label":"Descripción",placeholder:"Descripción (opcional)",onchange:e=>ed(id,{desc:e.target.value})},x.desc||""),
+   isC?h("textarea",{class:"in","aria-label":"Incluye",placeholder:"Qué incluye, un ítem por línea",onchange:e=>{const a=e.target.value.split("\n").map(v=>v.trim()).filter(Boolean);ed(id,{includes:a.length?a:null})}},Array.isArray(x.includes)?x.includes.join("\n"):""):null,
+   h("div",{class:"r"},h("label",{},h("input",{type:"checkbox",checked:!x.hidden,onchange:e=>ed(id,{hidden:!e.target.checked})})," Visible en la página"),
+    x.custom?h("button",{class:"btn g sm d",onclick:()=>{if(pendDel!==id){pendDel=id;render();return}pendDel=null;delete D[id];touch()}},pendDel===id?"Tocá de nuevo para eliminar":"Eliminar"):null))) }
+function addItem(cat){const c=cat==="Combos",id="c"+Date.now();D[id]={cat,name:c?"Combo nuevo":"Producto nuevo",price:0,stock:c?null:0,custom:true,...(c?{combo:true}:{})};touch()}
+function section(cat){const l=ids().filter(i=>m(i).cat===cat);return h("section",{},h("h2",{},cat),h("div",{class:"grid"},l.map(card)),h("button",{class:"btn g",style:"margin-top:14px",onclick:()=>addItem(cat)},cat==="Combos"?"+ Agregar combo":"+ Agregar producto"))}
+function site(){
+ const fi=h("input",{type:"file",accept:"image/*",hidden:true,onchange:e=>banner(e.target.files[0])});
+ const tx=(l,k,ph,url)=>h("label",{},l,h("input",{class:"in",type:url?"url":"text",placeholder:ph,value:C[k]||"",onchange:e=>{const v=e.target.value.trim();if(url&&v&&!/^https:\/\//i.test(v)){say("El link tiene que empezar con https://",1);e.target.value=C[k]||"";return}setC({[k]:v})}}));
+ return h("section",{},h("h2",{},"Sitio"),h("div",{class:"box"},
+  h("div",{},h("div",{class:"note",style:"margin-bottom:8px"},"Imagen de fondo de la portada"),C.banner?h("img",{class:"ban",src:src(C.banner),alt:""}):h("p",{class:"note"},"Usa el fondo original."),fi,
+   h("div",{class:"r",style:"margin-top:8px"},h("button",{class:"btn",onclick:()=>fi.click()},C.banner?"Cambiar imagen":"Subir imagen"),C.banner?h("button",{class:"btn g",onclick:()=>setC({banner:null})},"Volver al original"):null)),
+  tx("Instagram (link)","ig","https://www.instagram.com/…",1),tx("Facebook (link)","fb","https://www.facebook.com/…",1),
+  tx("Texto chico de la portada","eyebrow","Bienvenidos a"),tx("Frase de la portada","tagline","Mates · Termos · Bombillas · Yerberas"),
+  h("p",{class:"note"},"Dejá un campo vacío para usar el texto o link original. El logo animado de la portada no se cambia desde acá.")))}
+function login(){
+ const f=(l,k,t,ph)=>h("label",{},l,h("input",{class:"in",type:t||"text",placeholder:ph||"",value:S[k]||(k==="b"?"main":""),id:"f-"+k}));
+ return h("div",{class:"box",style:"margin:40px auto"},h("h2",{style:"margin:0"},"Conectar con GitHub"),
+  f("Repositorio (usuario/nombre)","repo","text","tu-usuario/matespepe"),f("Rama","b"),f("Token de acceso","t","password","github_pat_…"),
+  h("button",{class:"btn",id:"go",onclick:connect},"Conectar"),h("p",{class:"note",id:"lerr"}),
+  h("details",{},h("summary",{},"¿Cómo consigo el token?"),h("ol",{},
+   h("li",{},"En GitHub: tu foto → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token."),
+   h("li",{},"Repository access: Only select repositories, y elegí el repo de la página."),
+   h("li",{},"Permissions → Repository permissions → Contents: Read and write."),
+   h("li",{},"Generalo y copiá el texto que empieza con github_pat_. Se guarda solo en este navegador."))))}
+async function connect(){
+ S={repo:$("#f-repo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,""),b:$("#f-b").value.trim()||"main",t:$("#f-t").value.trim()};
+ const e=$("#lerr");e.textContent="Conectando…";
+ try{await load();localStorage.setItem("mp-admin",JSON.stringify(S));ready=true;render()}catch(x){e.textContent="No se pudo conectar: "+x.message}}
+function render(){
+ const app=$("#app");app.replaceChildren();$("#bar").hidden=!ready;
+ if(!ready){app.append(login());return}
+ $("#pub").disabled=!dirty;$("#disc").disabled=!dirty;if(dirty)say("Hay cambios sin publicar");
+ app.append(h("nav",{class:"tabs"},["Productos","Combos","Sitio"].map(t=>h("button",{class:"tb"+(t===tab?" on":""),onclick:()=>{tab=t;render()}},t))));
+ if(tab==="Productos")CATS.filter(c=>c!=="Combos").forEach(c=>app.append(section(c)));else if(tab==="Combos")app.append(section("Combos"));else app.append(site())}
+$("#pub").onclick=async()=>{
+ const b=$("#pub");b.disabled=true;say("Publicando…");
+ try{const used=new Set([C.banner,...Object.values(D).map(v=>v&&v.photo&&"img/"+v.photo+".jpg")]);
+  for(const [p,d] of Object.entries(pend))if(used.has(p))await put(p,d.split(",")[1],"Panel: foto");
+  await put("datos.js",btoa(unescape(encodeURIComponent(build()))),"Panel: actualizar catálogo");
+  dirty=false;say("Publicado ✓ La página se actualiza en 1 o 2 minutos.")}catch(e){say("Error al publicar: "+e.message,1)}
+ b.disabled=!dirty;$("#disc").disabled=!dirty;if(!dirty)render()};
+$("#disc").onclick=async()=>{try{say("Recargando…");await load();say("");render()}catch(e){say("Error: "+e.message,1)}};
+$("#out").onclick=()=>{localStorage.removeItem("mp-admin");location.reload()};
+addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+if(S.repo&&S.t)load().then(()=>{ready=true;render()}).catch(()=>render());else render();
+</script></body></html>
